@@ -28,7 +28,7 @@ npm run test:allure                      # clean allure-results, run, generate r
 npm run allure:generate && npm run allure:open
 ```
 
-Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE_USERNAME`/`SAUCE_PASSWORD`, `BROWSER` (`all` or comma list), `TAGS` (`all` or `@a,@b`, any-match), `JIRA_URL`, `SKIP_API=true` to drop the api project.
+Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE_USERNAME`/`SAUCE_PASSWORD`, `BROWSER` (`all`, `desktop`, `mobile` or comma list of projects, incl. `mobile-chrome`/`mobile-safari`), `TAGS` (`all` or `@a,@b`, any-match), `JIRA_URL`, `SKIP_API=true` to drop the api project.
 
 ## Architecture
 
@@ -44,6 +44,7 @@ Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE
 
 ### Config layering
 - `playwright.config.js` builds projects dynamically: `setup`, the browsers selected by `BROWSER` (with `grep` from `TAGS`, ignoring `tests/api/`), and `api` (its own `testDir`/`baseURL`, no setup dependency). Invalid `BROWSER`/`TAGS`/`API_URL` values throw at config load.
+- Mobile: `mobile-chrome` (Pixel 7) and `mobile-safari` (iPhone 15) are emulated projects flagged `mobile: true` in `allProjects`, Playwright Test only (`testIgnore` skips `.features-gen/`). `@mobile-only` / `@desktop-only` tags limit a test via `grepInvert`.
 - `playwright.bdd.config.js` spreads the base config, swaps `testDir` for the bddgen output and removes the `api` project. `.features-gen/` is generated: edit `.feature` files and steps, never the generated specs.
 - Spec files must import `test`/`expect` from `tests/fixtures.js` (UI) to get page fixtures and Allure defaults; BDD steps import `Given/When/Then` from `bdd/steps/fixtures.js`. API specs import `@playwright/test` directly and set Allure labels in `test.beforeEach`.
 

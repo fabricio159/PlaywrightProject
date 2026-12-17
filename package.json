@@ -8,6 +8,7 @@
     "test:ui": "SKIP_API=true playwright test --ui",
     "test:headed": "SKIP_API=true playwright test --headed",
     "test:chromium": "SKIP_API=true playwright test --project=chromium",
+    "test:mobile": "SKIP_API=true BROWSER=mobile playwright test",
     "test:regression": "SKIP_API=true TAGS=@regression playwright test",
     "test:api": "playwright test --project=api",
     "test:api:regression": "TAGS=@regression playwright test --project=api",
