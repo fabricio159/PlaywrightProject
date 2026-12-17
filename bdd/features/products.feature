@@ -1,10 +1,11 @@
-@products
+@products @regression
 Feature: Products page
 
   # Starts logged in through storageState, no login steps needed.
   Background:
     Given I open the Products page
 
+  @smoke
   Scenario: Lists items
     Then I should see 6 products
 

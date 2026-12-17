@@ -8,6 +8,7 @@
     "pretest": "node -e \"require('fs').rmSync('reports/allure-results',{recursive:true,force:true})\"",
     "test": "cucumber-js",
     "test:headed": "HEADED=1 cucumber-js",
+    "test:regression": "TAGS=@regression cucumber-js",
     "allure:generate": "allure generate reports/allure-results -o reports/allure-report --clean",
     "allure:open": "allure open reports/allure-report"
   },

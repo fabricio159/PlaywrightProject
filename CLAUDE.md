@@ -9,7 +9,7 @@ Test-automation project for Swag Labs (saucedemo.com) plus API tests. The same U
 ```bash
 npm install && npx playwright install --with-deps   # first time; also cp .env.example .env
 
-npm test                                 # Playwright Test: browser projects + api project
+npm test                                 # Playwright Test: browser projects only (SKIP_API=true)
 npm run test:chromium                    # one browser
 npx playwright test tests/ui/cart.spec.js --project=chromium   # single file
 npx playwright test -g "added product shows in the cart"       # single test by title
@@ -66,4 +66,8 @@ Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE
 - UI sections that appear on **some** pages (header, menu, etc.) go in a component class under `pages/components/`, and pages that have them create it, e.g. `this.header = new Header(page)` (composition).
 - All shared locators will be shared through Playwright's fixtures
 - Only update the specified way we are working into. Playwright Native, Playwright BDD and Cucumber. If not specified, ask for specification.
-- 
+- Do not update pages/ folder content unless asked to do so explicitly. This is due to pages being the heart of our application for 3 ways of running our tests
+- Avoid updating code when asked for something. Update the code only after explictily asked to do so
+
+
+

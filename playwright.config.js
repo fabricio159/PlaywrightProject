@@ -41,22 +41,36 @@ const selectedProjects =
     : allProjects.filter((p) => browsers.includes(p.name.toLowerCase()));
 
 /**
- * Pick tests with TAGS in .env, e.g. TAGS=@smoke or TAGS=@smoke,@login (runs tests with any of them).
+ * Pick tests with TAGS in .env: "," means OR, "+" means AND (binds tighter than ",").
+ *   TAGS=@smoke               -> smoke
+ *   TAGS=@smoke,@login        -> smoke OR login
+ *   TAGS=@smoke+@cart         -> smoke AND cart
+ *   TAGS=@smoke+@cart,@login  -> (smoke AND cart) OR login
  * Empty or "all" (any case) runs every test. Applies to the BDD config too, since Gherkin tags become Playwright tags.
- * Same rules as cucumber/cucumber.js. Only set on the browser projects, so the setup project still logs in.
+ * cucumber/cucumber.js only supports the "," (OR) form. Only set on the browser projects, so the setup project still logs in.
  */
-const tags = (process.env.TAGS ?? '')
+const tagGroups = (process.env.TAGS ?? '')
   .split(',')
-  .map((t) => t.trim())
-  .filter(Boolean);
+  .map((g) =>
+    g
+      .split('+')
+      .map((t) => t.trim())
+      .filter(Boolean),
+  )
+  .filter((g) => g.length);
 const isAll = (t) => t.toLowerCase() === 'all';
-const badTags = tags.filter((t) => !isAll(t) && !/^@[\w-]+$/.test(t));
+const runAll = tagGroups.length === 0 || tagGroups.flat().some(isAll);
+const badTags = tagGroups.flat().filter((t) => !isAll(t) && !/^@[\w-]+$/.test(t));
 if (badTags.length) {
-  throw new Error(`Invalid TAGS value(s): ${badTags.join(', ')}. Tags look like @smoke`);
+  throw new Error(
+    `Invalid TAGS value(s): ${badTags.join(', ')}. Tags look like @smoke; use "+" for AND, "," for OR`,
+  );
 }
-/* Match whole tags only: @smoke must not match @smoke-extra */
-const grep =
-  tags.length === 0 || tags.some(isAll) ? undefined : new RegExp(`(${tags.join('|')})(?![\\w-])`);
+/* Each tag is a lookahead (AND), groups are joined with "|" (OR).
+ * (?![\w-]) matches whole tags only: @smoke must not match @smoke-extra */
+const grep = runAll
+  ? undefined
+  : new RegExp(tagGroups.map((g) => `^${g.map((t) => `(?=.*${t}(?![\\w-]))`).join('')}`).join('|'));
 
 /**
  * Log in once (tests/auth.setup.js) and start every test with that session.

@@ -1,4 +1,4 @@
-@login @logged-out
+@login @logged-out @regression
 Feature: Login
 
   Scenario: Login as standard_user
