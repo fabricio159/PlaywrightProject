@@ -1,4 +1,4 @@
-@products
+@products @regression
 Feature: Products page
 
   # Starts logged in through storageState, no login steps needed.

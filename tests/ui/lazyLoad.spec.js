@@ -4,7 +4,7 @@ import * as allure from 'allure-js-commons';
 test(
     'Go to Lazy Load page',
     {
-        tag: '@lazyload',
+        tag: ['@lazyload', '@regression', '@smoke'],
         annotation: [
             { type: 'allure.label.feature', description: 'Lazy Load' },
             { type: 'allure.label.story', description: 'Go to Lazy Load' },

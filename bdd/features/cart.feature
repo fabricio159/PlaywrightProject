@@ -1,4 +1,4 @@
-@cart
+@cart @regression
 Feature: Cart
 
   # Starts logged in through storageState, with an empty cart.

@@ -4,7 +4,7 @@ import { test, expect } from '../fixtures.js';
 test(
   'standard_user can log in and lands on Products',
   {
-    tag: ['@login', '@logged-out'],
+    tag: ['@login', '@logged-out', '@regression', '@smoke'],
     annotation: [
       { type: 'allure.label.feature', description: 'Login' },
       { type: 'allure.label.story', description: 'Log in with valid credentials' },

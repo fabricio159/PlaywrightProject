@@ -18,23 +18,31 @@ const newBooking = {
   additionalneeds: 'Breakfast',
 };
 
-test('POST /booking creates a booking', { tag: ['@api', '@booking'] }, async ({ request }) => {
-  const res = await request.post('/booking', { data: newBooking });
+test(
+  'POST /booking creates a booking',
+  { tag: ['@api', '@booking', '@regression'] },
+  async ({ request }) => {
+    const res = await request.post('/booking', { data: newBooking });
 
-  expect(res.status()).toBe(200);
-  const body = await res.json();
-  expect(body.bookingid).toEqual(expect.any(Number));
-  expect(body.booking).toEqual(newBooking);
-});
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body.bookingid).toEqual(expect.any(Number));
+    expect(body.booking).toEqual(newBooking);
+  },
+);
 
-test('GET /booking/:id returns the booking', { tag: ['@api', '@booking'] }, async ({ request }) => {
-  // The demo server resets its data often, so create our own booking instead of guessing an id.
-  const created = await request.post('/booking', { data: newBooking });
-  expect(created.ok()).toBeTruthy();
-  const { bookingid } = await created.json();
+test(
+  'GET /booking/:id returns the booking',
+  { tag: ['@api', '@booking', '@regression'] },
+  async ({ request }) => {
+    // The demo server resets its data often, so create our own booking instead of guessing an id.
+    const created = await request.post('/booking', { data: newBooking });
+    expect(created.ok()).toBeTruthy();
+    const { bookingid } = await created.json();
 
-  const res = await request.get(`/booking/${bookingid}`);
+    const res = await request.get(`/booking/${bookingid}`);
 
-  expect(res.status()).toBe(200);
-  expect(await res.json()).toEqual(newBooking);
-});
+    expect(res.status()).toBe(200);
+    expect(await res.json()).toEqual(newBooking);
+  },
+);

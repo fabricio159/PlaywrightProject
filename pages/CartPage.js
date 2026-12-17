@@ -1,5 +1,5 @@
 import * as allure from 'allure-js-commons';
-import { BasePage } from './BasePage';
+import { BasePage } from './BasePage.js';
 
 export class CartPage extends BasePage{
   constructor(page) {

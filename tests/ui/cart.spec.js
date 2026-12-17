@@ -5,7 +5,7 @@ import { test, expect } from '../fixtures.js';
 test(
   'added product shows in the cart',
   {
-    tag: '@cart',
+    tag: ['@cart', '@regression', '@smoke'],
     annotation: [
       { type: 'allure.label.feature', description: 'Cart' },
       { type: 'allure.label.story', description: 'Add a product to the cart' },
@@ -28,7 +28,7 @@ test(
 test(
   'Remvoed Product is reflected in the cart',
   {
-    tag: '@cart',
+    tag: ['@cart', '@regression'],
     annotation: [
       { type: 'allure.label.feature', description: 'Cart' },
       { type: 'allure.label.story', description: 'Add a product to the cart' },

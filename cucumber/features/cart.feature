@@ -1,5 +1,5 @@
 # Port of bdd/features/cart.feature
-@cart
+@cart @regression
 Feature: Cart
 
   # Starts logged in through storageState, with an empty cart.

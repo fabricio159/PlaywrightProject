@@ -1,13 +1,17 @@
 import { test, expect } from '../fixtures.js';
 
 // Starts logged in through storageState, no login form.
-// Annotations on the describe apply to every test inside it.
+// Tags and annotations on the describe apply to every test inside it;
+// a test's own tags are added on top (e.g. "lists items" ends up with @products @regression @smoke).
 test.describe(
   'Products page',
-  { tag: '@products', annotation: { type: 'allure.label.feature', description: 'Products page' } },
+  {
+    tag: ['@products', '@regression'],
+    annotation: { type: 'allure.label.feature', description: 'Products page' },
+  },
   () => {
     test.beforeEach(async ({ productsPage }) => {
-      await productsPage.goto();
+      await productsPage.goto('/inventory.html');
       // Without a valid session Saucedemo redirects to the login page, so the title never shows.
       await expect(
         productsPage.title,
@@ -17,7 +21,10 @@ test.describe(
 
     test(
       'lists items',
-      { annotation: { type: 'allure.label.severity', description: 'critical' } },
+      {
+        tag: '@smoke',
+        annotation: { type: 'allure.label.severity', description: 'critical' },
+      },
       async ({ productsPage }) => {
         await expect(productsPage.items).toHaveCount(6);
       },

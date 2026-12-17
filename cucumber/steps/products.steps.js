@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 
 // this.productsPage is a lazy getter on the World (support/world.js), fresh per scenario.
 Given('I open the Products page', async function () {
-  await this.productsPage.goto();
+  await this.productsPage.goto('/inventory.html');
   // Without a valid session Saucedemo redirects to the login page, so the title never shows.
   await expect(this.productsPage.title, 'Session expired or missing: storageState is stale').toHaveText('Products');
 });

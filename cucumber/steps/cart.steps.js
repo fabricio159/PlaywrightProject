@@ -7,11 +7,11 @@ When('I add {string} to the cart', async function (productName) {
 });
 
 Then('the cart badge should show {int}', async function (count) {
-  await expect(this.productsPage.cartBadge).toHaveText(String(count));
+  await expect(this.productsPage.header.cartBadge).toHaveText(String(count));
 });
 
 When('I open the cart', async function () {
-  await this.productsPage.openCart();
+  await this.productsPage.header.openCart();
 });
 
 Then('the cart should contain {string}', async function (productName) {

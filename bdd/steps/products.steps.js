@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { Given, When, Then } from './fixtures.js';
 
 Given('I open the Products page', async ({ productsPage }) => {
-  await productsPage.goto();
+  await productsPage.goto('/inventory.html');
   // Without a valid session Saucedemo redirects to the login page, so the title never shows.
   await expect(productsPage.title, 'Session expired or missing: storageState is stale').toHaveText(
     'Products',
