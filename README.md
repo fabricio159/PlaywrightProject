@@ -43,7 +43,7 @@ If the session is missing or expired, the Products checks fail with `Session exp
   | `BASE_URL` | Site under test | `https://playwright.dev` (set to saucedemo in `.env.example`) |
   | `API_URL` | API under test for `tests/api` | `https://restful-booker.herokuapp.com` |
   | `SAUCE_USERNAME` / `SAUCE_PASSWORD` | Login credentials | `standard_user` / `secret_sauce` |
-  | `BROWSER` | `all`, `chromium`, `firefox`, `webkit` (comma-separated) | `all` |
+  | `BROWSER` | `all`, `desktop`, `mobile`, `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-safari` (comma-separated). Mobile projects are emulated (Pixel 7 / iPhone 15) and run Playwright Test only; tag tests `@mobile-only` or `@desktop-only` to limit them | `all` |
   | `TAGS` | `all`, or tags like `@smoke,@login` (comma-separated, runs tests with any of them) | `all` |
   | `JIRA_URL` | Jira site for Allure issue links | `https://your-site.atlassian.net` |
 

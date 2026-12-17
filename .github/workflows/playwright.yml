@@ -15,11 +15,11 @@ on:
         required: false
         type: string
       browser:
-        description: 'Browser(s) for Playwright + BDD'
+        description: 'Browser(s) for Playwright + BDD (mobile projects run Playwright Test only)'
         required: false
         type: choice
         default: all
-        options: [all, chromium, firefox, webkit]
+        options: [all, desktop, mobile, chromium, firefox, webkit, mobile-chrome, mobile-safari]
       cucumber_browser:
         description: 'Browser for Cucumber'
         required: false

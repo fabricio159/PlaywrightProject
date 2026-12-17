@@ -25,20 +25,44 @@ const allProjects = [
     name: 'webkit',
     use: { ...devices['Desktop Safari'] },
   },
+
+  /* Emulated mobile browsers: viewport, touch, user agent and pixel ratio of a real device.
+   * Android runs on Chromium, iOS on WebKit. This is emulation on a desktop engine, not a real phone.
+   * Playwright Test only: testIgnore keeps the generated BDD specs out (see projects below). */
+  {
+    name: 'mobile-chrome',
+    mobile: true,
+    use: { ...devices['Pixel 7'] },
+  },
+
+  {
+    name: 'mobile-safari',
+    mobile: true,
+    use: { ...devices['iPhone 15'] },
+  },
 ];
 
 /**
- * Pick browsers with BROWSER in .env, e.g. BROWSER=chromium or BROWSER=chromium,firefox.
- * Empty or "all" runs every project.
+ * Pick browsers with BROWSER in .env, e.g. BROWSER=chromium or BROWSER=chromium,mobile-safari.
+ * Empty or "all" runs every project; "desktop" and "mobile" pick one group.
  */
 const browsers = (process.env.BROWSER ?? '')
   .split(',')
   .map((b) => b.trim().toLowerCase())
   .filter(Boolean);
+const groups = { all: () => true, desktop: (p) => !p.mobile, mobile: (p) => p.mobile };
 const selectedProjects =
-  browsers.length === 0 || browsers.includes('all')
+  browsers.length === 0
     ? allProjects
-    : allProjects.filter((p) => browsers.includes(p.name.toLowerCase()));
+    : allProjects.filter(
+        (p) =>
+          browsers.includes(p.name) ||
+          browsers.some((b) => Object.hasOwn(groups, b) && groups[b](p)),
+      );
+
+/* @mobile-only tests run only on mobile projects, @desktop-only only on desktop ones */
+const mobileOnly = /@mobile-only(?![\w-])/;
+const desktopOnly = /@desktop-only(?![\w-])/;
 
 /**
  * Pick tests with TAGS in .env: "," means OR, "+" means AND (binds tighter than ",").
@@ -120,21 +144,23 @@ const apiProject = {
 
 const projects = [
   { name: 'setup', testDir: './tests', testMatch: /auth\.setup\.js/ },
-  ...selectedProjects.map((p) => ({
+  ...selectedProjects.map(({ mobile, ...p }) => ({
     ...p,
     use: { ...p.use, storageState: authFile },
     dependencies: ['setup'],
-    testIgnore: /tests[\\/]api[\\/]/,
+    /* Mobile projects skip the BDD specs generated in .features-gen/ (mobile is Playwright Test only) */
+    testIgnore: mobile ? [/tests[\\/]api[\\/]/, /\.features-gen[\\/]/] : /tests[\\/]api[\\/]/,
     grep,
+    grepInvert: mobile ? desktopOnly : mobileOnly,
   })),
   ...(skipApi ? [] : [apiProject]),
 ];
 const unknown = browsers.filter(
-  (b) => b !== 'all' && !allProjects.some((p) => p.name.toLowerCase() === b),
+  (b) => !Object.hasOwn(groups, b) && !allProjects.some((p) => p.name === b),
 );
 if (unknown.length) {
   throw new Error(
-    `Unknown BROWSER value(s): ${unknown.join(', ')}. Use: all, ${allProjects.map((p) => p.name).join(', ')}`,
+    `Unknown BROWSER value(s): ${unknown.join(', ')}. Use: ${Object.keys(groups).join(', ')}, ${allProjects.map((p) => p.name).join(', ')}`,
   );
 }
 
