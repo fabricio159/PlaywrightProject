@@ -43,7 +43,7 @@ If the session is missing or expired, the Products checks fail with `Session exp
   | `BASE_URL` | Site under test | `https://playwright.dev` (set to saucedemo in `.env.example`) |
   | `API_URL` | API under test for `tests/api` | `https://restful-booker.herokuapp.com` |
   | `SAUCE_USERNAME` / `SAUCE_PASSWORD` | Login credentials | `standard_user` / `secret_sauce` |
-  | `BROWSER` | `all`, `desktop`, `mobile`, `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-safari` (comma-separated). Mobile projects are emulated (Pixel 7 / iPhone 15) and run Playwright Test only; tag tests `@mobile-only` or `@desktop-only` to limit them | `all` |
+  | `BROWSER` | `all`, `desktop`, `mobile`, `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-safari` (comma-separated). Mobile projects are emulated (Pixel 7 / iPhone 15) and run Playwright Test only; tag tests `@mobile-only` or `@desktop-only` to limit them. `android-chrome` (used alone) needs a connected Android device, see [Chrome on Android](#chrome-on-android) | `all` |
   | `TAGS` | `all`, or tags like `@smoke,@login` (comma-separated, runs tests with any of them) | `all` |
   | `JIRA_URL` | Jira site for Allure issue links | `https://your-site.atlassian.net` |
 
@@ -60,6 +60,18 @@ npm run report           # open the last HTML report
 npm run test:allure      # clean allure-results, run the tests, build allure-report/
 npm run allure:open      # open the Allure report
 ```
+
+### Chrome on Android
+
+`npm run test:android` runs the `tests/ui` specs in the real Chrome of an Android emulator or phone connected through `adb`. The CI `android` job does this on an emulator for every push and pull request, so you don't need Android tools on your machine.
+
+- `tests/android.js` replaces the `context` and `page` fixtures: it opens Chrome on the device, clears the site's data and loads the saved login before each test. The specs and page objects are the same.
+- The `setup` login also runs on the device, and tests run one at a time.
+- `all` and `mobile` don't include it, because it fails without a device.
+- Specs must import `test` from `tests/fixtures.js`. `tests/products.spec.js` doesn't, so it is left out.
+- Failed tests get a screenshot, and the first retry gets a trace. There is no video.
+
+Unlike `mobile-chrome`, which is desktop Chromium with a phone's screen size, this is Chrome for Android on Android. An emulator is still not a physical phone. Playwright's [Android support](https://playwright.dev/docs/api/class-android) is experimental.
 
 ## 2. BDD with playwright-bdd
 
