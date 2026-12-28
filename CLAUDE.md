@@ -13,6 +13,7 @@ npm test                                 # Playwright Test: browser projects onl
 npm run test:chromium                    # one browser
 npx playwright test tests/ui/cart.spec.js --project=chromium   # single file
 npx playwright test -g "added product shows in the cart"       # single test by title
+npm run test:android                     # real Chrome on a connected Android device (CI runs it on an emulator)
 npm run test:api                         # API tests only (no browser, no login)
 npm run test:bdd                         # bddgen + run playwright-bdd features
 cd cucumber && npm install && npm test   # Cucumber suite (separate package)
@@ -28,7 +29,7 @@ npm run test:allure                      # clean allure-results, run, generate r
 npm run allure:generate && npm run allure:open
 ```
 
-Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE_USERNAME`/`SAUCE_PASSWORD`, `BROWSER` (`all`, `desktop`, `mobile` or comma list of projects, incl. `mobile-chrome`/`mobile-safari`), `TAGS` (`all` or `@a,@b`, any-match), `JIRA_URL`, `SKIP_API=true` to drop the api project.
+Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE_USERNAME`/`SAUCE_PASSWORD`, `BROWSER` (`all`, `desktop`, `mobile` or comma list of projects, incl. `mobile-chrome`/`mobile-safari`; `android-chrome` only on its own), `TAGS` (`all` or `@a,@b`, any-match), `JIRA_URL`, `SKIP_API=true` to drop the api project.
 
 ## Architecture
 
@@ -45,6 +46,7 @@ Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE
 ### Config layering
 - `playwright.config.js` builds projects dynamically: `setup`, the browsers selected by `BROWSER` (with `grep` from `TAGS`, ignoring `tests/api/`), and `api` (its own `testDir`/`baseURL`, no setup dependency). Invalid `BROWSER`/`TAGS`/`API_URL` values throw at config load.
 - Mobile: `mobile-chrome` (Pixel 7) and `mobile-safari` (iPhone 15) are emulated projects flagged `mobile: true` in `allProjects`, Playwright Test only (`testIgnore` skips `.features-gen/`). `@mobile-only` / `@desktop-only` tags limit a test via `grepInvert`.
+- `android-chrome` is real Chrome through `adb` (Playwright's experimental `_android`), Playwright Test only. With `BROWSER=android-chrome`, `tests/fixtures.js` swaps in `context`/`page` from `tests/android.js` for the whole run, login included. It runs `tests/ui/` only, with one worker.
 - `playwright.bdd.config.js` spreads the base config, swaps `testDir` for the bddgen output and removes the `api` project. `.features-gen/` is generated: edit `.feature` files and steps, never the generated specs.
 - Spec files must import `test`/`expect` from `tests/fixtures.js` (UI) to get page fixtures and Allure defaults; BDD steps import `Given/When/Then` from `bdd/steps/fixtures.js`. API specs import `@playwright/test` directly and set Allure labels in `test.beforeEach`.
 
@@ -59,7 +61,7 @@ Env vars (from `.env`, read by all three runners): `BASE_URL`, `API_URL`, `SAUCE
 - Per-test labels go in annotations whose `type` is `allure.label.<name>` (or `issue`/`tms`, which link to `JIRA_URL/browse/<id>`). Other types like plain `feature` show as steps, not labels. In BDD, Feature/Scenario names become feature/story (`bdd/steps/fixtures.js`). In Cucumber, `@issue:X` and `@severity:Y` tags map via `cucumber/cucumber.js`.
 
 ### CI
-`.github/workflows/playwright.yml` has four jobs: `playwright` (`SKIP_API=true` + BDD, combined Allure report), `api`, `mutation` (fails on survivors) and `cucumber`. Each caches its own Allure history per branch. CI has no `.env`; values come from workflow inputs, then repo vars/secrets, then defaults.
+`.github/workflows/playwright.yml` has five jobs: `playwright` (`SKIP_API=true` + BDD, combined Allure report), `android` (`tests/ui` in Chrome on an emulator), `api`, `mutation` (fails on survivors) and `cucumber`. Each caches its own Allure history per branch. CI has no `.env`; values come from workflow inputs, then repo vars/secrets, then defaults.
 
 
 ### Coding rules

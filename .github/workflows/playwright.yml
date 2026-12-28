@@ -112,6 +112,67 @@ jobs:
         path: allure-history.jsonl
         key: allure-history-playwright-${{ github.ref_name }}-${{ github.run_id }}
 
+  # Playwright Test specs (tests/ui) in the real Chrome of an Android emulator. Login runs on the emulator too.
+  android:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    # No browser install: the tests use the emulator's Chrome
+    - name: Restore Allure history
+      uses: actions/cache/restore@v4
+      with:
+        path: allure-history.jsonl
+        key: allure-history-android-${{ github.ref_name }}-${{ github.run_id }}
+        restore-keys: |
+          allure-history-android-${{ github.ref_name }}-
+          allure-history-android-
+    - name: Enable hardware acceleration for the emulator
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+    - name: Run tests in Chrome on Android
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 35
+        # google_apis images include Chrome; the default ones don't
+        target: google_apis
+        arch: x86_64
+        profile: pixel_7
+        disable-animations: true
+        # Each line runs in its own shell
+        script: |
+          adb shell dumpsys package com.android.chrome | grep versionName
+          npm run test:android -- --pass-with-no-tests
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: android-report
+        path: playwright-report/
+        retention-days: 30
+    - name: Generate Allure report
+      if: ${{ !cancelled() }}
+      run: npm run allure:generate
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: android-allure-report
+        path: allure-report/
+        retention-days: 30
+    - name: Save Allure history
+      if: ${{ !cancelled() && hashFiles('allure-history.jsonl') != '' }}
+      uses: actions/cache/save@v4
+      with:
+        path: allure-history.jsonl
+        key: allure-history-android-${{ github.ref_name }}-${{ github.run_id }}
+
   api:
     timeout-minutes: 15
     runs-on: ubuntu-latest

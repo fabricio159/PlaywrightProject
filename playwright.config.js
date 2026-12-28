@@ -7,6 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
 import os from 'os';
+import { isAndroidRun } from './tests/android.js';
 dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
 /* Configure projects for major browsers */
@@ -40,25 +41,44 @@ const allProjects = [
     mobile: true,
     use: { ...devices['iPhone 15'] },
   },
+
+  /* Real Chrome on an Android emulator or phone, through adb (tests/android.js). No device profile:
+   * the screen, touch and user agent are the device's own. Runs only when asked for by name. */
+  {
+    name: 'android-chrome',
+    mobile: true,
+    android: true,
+    use: {},
+  },
 ];
 
 /**
  * Pick browsers with BROWSER in .env, e.g. BROWSER=chromium or BROWSER=chromium,mobile-safari.
  * Empty or "all" runs every project; "desktop" and "mobile" pick one group.
+ * android-chrome needs a connected device, so no group includes it and it runs alone.
  */
 const browsers = (process.env.BROWSER ?? '')
   .split(',')
   .map((b) => b.trim().toLowerCase())
   .filter(Boolean);
-const groups = { all: () => true, desktop: (p) => !p.mobile, mobile: (p) => p.mobile };
+const groups = {
+  all: (p) => !p.android,
+  desktop: (p) => !p.mobile,
+  mobile: (p) => p.mobile && !p.android,
+};
 const selectedProjects =
   browsers.length === 0
-    ? allProjects
+    ? allProjects.filter(groups.all)
     : allProjects.filter(
         (p) =>
           browsers.includes(p.name) ||
           browsers.some((b) => Object.hasOwn(groups, b) && groups[b](p)),
       );
+
+const androidRun = isAndroidRun();
+if (browsers.includes('android-chrome') && !androidRun) {
+  throw new Error('android-chrome must be the only BROWSER value: the whole run uses the device');
+}
 
 /* @mobile-only tests run only on mobile projects, @desktop-only only on desktop ones */
 const mobileOnly = /@mobile-only(?![\w-])/;
@@ -144,12 +164,14 @@ const apiProject = {
 
 const projects = [
   { name: 'setup', testDir: './tests', testMatch: /auth\.setup\.js/ },
-  ...selectedProjects.map(({ mobile, ...p }) => ({
+  ...selectedProjects.map(({ mobile, android, ...p }) => ({
     ...p,
     use: { ...p.use, storageState: authFile },
     dependencies: ['setup'],
     /* Mobile projects skip the BDD specs generated in .features-gen/ (mobile is Playwright Test only) */
     testIgnore: mobile ? [/tests[\\/]api[\\/]/, /\.features-gen[\\/]/] : /tests[\\/]api[\\/]/,
+    /* Only specs using tests/fixtures.js reach the device; tests/products.spec.js would open desktop Chromium */
+    ...(android && { testMatch: /tests[\\/]ui[\\/].*\.spec\.js/ }),
     grep,
     grepInvert: mobile ? desktopOnly : mobileOnly,
   })),
@@ -180,7 +202,9 @@ export default defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI || androidRun ? 1 : undefined,
+  /* Emulators are slow, above all the first time Chrome opens */
+  ...(androidRun && { timeout: 90_000, expect: { timeout: 15_000 } }),
   /* Reporters: list in the terminal, HTML to browse, JSON for tools, Allure. See https://playwright.dev/docs/test-reporters
    * JSON goes after HTML: the HTML reporter clears playwright-report/ when it writes.
    * Allure writes raw results to allure-results/ (outside playwright-report/ for the same reason);
